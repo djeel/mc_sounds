@@ -1,14 +1,14 @@
-# MC Sounds 🎵
+# MC Sounds
 
-A fast, static web player to explore, search, and listen to every **Minecraft Java Edition** sound — right in your browser.
+A fast, static web player to explore, search, and listen to every **Minecraft Java Edition** sound in your browser.
 
-- 🔍 Instant search with relevance ranking, plus filtering by category or favorites
-- ▶️ Floating player with a queue, play/pause, next/previous, loop, seek, and minimize
-- ➕ Build a queue: add any sound, reorder by selecting, remove, or "Play all"
-- ⭐ Persistent favorites (stored in `localStorage`)
-- ⬇️ Download any sound
-- 🌗 Light/dark theme with no flash on load
-- 🚀 100% static — no backend, deployable anywhere
+- Instant search with relevance ranking, plus filtering by category or favorites
+- Floating player with a queue, play/pause, next/previous, loop, seek, and minimize
+- Build a queue: add any sound, reorder by selecting, remove, or "Play all"
+- Persistent favorites (stored in `localStorage`)
+- Download any sound
+- Light/dark theme with no flash on load
+- 100% static -- no backend, deployable anywhere
 
 ## How it works (and why no audio is committed)
 
@@ -16,10 +16,10 @@ Minecraft's audio is copyrighted by Mojang and **must not be redistributed**, so
 
 Instead, the app uses Mojang's official, content-addressed asset system:
 
-1. `scripts/update-sounds.mjs` reads the official [version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) → asset index, and writes a small manifest (`public/sounds.json`) mapping each sound name to its SHA-1 hash.
+1. `scripts/update-sounds.mjs` reads the official [version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json), resolves the asset index, and writes a small manifest (`public/sounds.json`) mapping each sound name to its SHA-1 hash.
 2. At runtime the app resolves each hash to a URL on `resources.download.minecraft.net` and streams it through an `<audio>` element.
 
-No Minecraft audio is ever stored or served by this project — it is played directly from Mojang's servers, exactly as the game client fetches it.
+No Minecraft audio is ever stored or served by this project -- it is played directly from Mojang's servers, exactly as the game client fetches it.
 
 ## Quick start
 
@@ -45,40 +45,49 @@ npm run sounds:update -- 1.21.4  # a specific version id
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Type-check the project |
 | `npm test` | Run unit tests (Vitest) |
+| `npm test:watch` | Run unit tests in watch mode |
 | `npm run sounds:update` | Regenerate `public/sounds.json` from Mojang |
 
 ## Tech stack
 
-React 18 · TypeScript · Vite · Tailwind CSS · react-window (virtualized grid) · Vitest
+React 18, TypeScript, Vite, Tailwind CSS, react-window (virtualized grid), Vitest
 
 ## Project structure
 
 ```
-scripts/update-sounds.mjs   # Manifest generator (Mojang asset index → public/sounds.json)
-public/sounds.json          # Committed sound manifest (name → hash)
+scripts/update-sounds.mjs    # Manifest generator (Mojang asset index -> public/sounds.json)
+public/sounds.json           # Committed sound manifest (name -> hash)
 src/
-  app/config.ts             # Asset host + manifest URL
+  app/config.ts              # Asset host + manifest URL
   features/
-    sounds/                 # Manifest loading, asset resolving, filtering
-    player/                 # Headless audio player + PlayerBar UI
-    favorites/              # localStorage-backed favorites store
-    theme/                  # Light/dark theme hook
-  components/               # SoundCard, SoundGrid, Header, SearchBar, …
-  pages/                    # Home, NotFound
+    sounds/                  # Manifest loading, asset resolving, filtering, types
+    player/                  # Headless audio player + PlayerBar UI
+    favorites/               # localStorage-backed favorites store
+    theme/                   # Light/dark theme hook
+  components/                # SoundCard, SoundGrid, Header, SearchBar, ThemeToggle, CategoryTabs
+  lib/                       # Utilities (cn, format)
+  pages/                     # Home, NotFound
+  test/                      # Test utilities
 ```
+
+## Design system
+
+The app uses a monospace typeface, high-contrast black/white palette with a green accent (`#1BD96A`), sharp corners, and no shadows. Component classes are defined in the CSS for consistent styling.
 
 ## Deployment
 
 A GitHub Actions workflow (`.github/workflows/deploy.yml`) builds and publishes to **GitHub Pages** on every push to `main`. Project pages are served from `/<repo>/`; the workflow sets `VITE_BASE=/mc_sounds/` accordingly. For a custom domain or user/org page, set `VITE_BASE=/`.
 
-Any static host (Vercel, Netlify, Cloudflare Pages) works too — just `npm run build` and serve `dist/`.
+The project also includes Vercel configuration (`.vercel/`) for one-click deployment to Vercel. Any static host (Netlify, Cloudflare Pages) works too -- just `npm run build` and serve `dist/`.
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License & credits
+## License
 
 Licensed under the [GNU GPL v3.0](LICENSE).
 
-Minecraft and all related sounds are © Mojang Studios / Microsoft. This project is an unofficial, fan-made tool and is not affiliated with or endorsed by Mojang. Audio is streamed from Mojang's official servers and is not redistributed by this project.
+## Disclaimer
+
+Minecraft and all related sounds are copyright Mojang Studios / Microsoft. This project is an unofficial, fan-made tool and is not affiliated with or endorsed by Mojang. Audio is streamed from Mojang's official servers and is not redistributed by this project.
