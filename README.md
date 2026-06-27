@@ -1,94 +1,84 @@
 # MC Sounds 🎵
 
-A modern web audio player to explore, listen to, and organize all Minecraft Java Edition sounds, with a premium user experience (React + Tailwind).
+A fast, static web player to explore, search, and listen to every **Minecraft Java Edition** sound — right in your browser.
 
-## ✨ Main Features
+- 🔍 Instant search with relevance ranking, plus filtering by category or favorites
+- ▶️ Floating player with a queue, play/pause, next/previous, loop, seek, and minimize
+- ➕ Build a queue: add any sound, reorder by selecting, remove, or "Play all"
+- ⭐ Persistent favorites (stored in `localStorage`)
+- ⬇️ Download any sound
+- 🌗 Light/dark theme with no flash on load
+- 🚀 100% static — no backend, deployable anywhere
 
-- 🎛️ **Global floating audio player**: ergonomic, modern, with queue, drag & drop, favorites, loop, stop, minimize, close, resize, etc.
-- 🖱️ **Drag & drop**: add sounds to the player queue from any list (categories, favorites, search) with no duplicates, including visual feedback.
-- 🔍 **Instant search** and filtering by category or favorites.
-- ⭐ **Persistent favorites** (localStorage), easy and fast management.
-- ⏱️ **Display of durations** and source paths for each sound.
-- 🌗 **UI/UX**: responsive design, dark mode, visual feedback on all buttons, smooth transitions, perfect alignment.
-- 📜 **Player queue**: reorderable, clickable, adaptive.
-- 🪟 **Minimize/close/restore** the player: always accessible and non-intrusive.
-- ↔️ **Manual resize** of the player (top-left corner).
-- 🚀 **No server dependency**: fully static, works locally or on any static hosting.
+## How it works (and why no audio is committed)
 
-## 📁 Project Structure
+Minecraft's audio is copyrighted by Mojang and **must not be redistributed**, so this repository contains **no `.ogg` files**.
+
+Instead, the app uses Mojang's official, content-addressed asset system:
+
+1. `scripts/update-sounds.mjs` reads the official [version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) → asset index, and writes a small manifest (`public/sounds.json`) mapping each sound name to its SHA-1 hash.
+2. At runtime the app resolves each hash to a URL on `resources.download.minecraft.net` and streams it through an `<audio>` element.
+
+No Minecraft audio is ever stored or served by this project — it is played directly from Mojang's servers, exactly as the game client fetches it.
+
+## Quick start
+
+```bash
+npm install
+npm run dev        # http://localhost:8080
+```
+
+The committed `public/sounds.json` is enough to run the app. To regenerate it for the latest (or a specific) Minecraft version:
+
+```bash
+npm run sounds:update            # latest release
+npm run sounds:update -- 1.21.4  # a specific version id
+```
+
+## Scripts
+
+| Script | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Type-check the project |
+| `npm test` | Run unit tests (Vitest) |
+| `npm run sounds:update` | Regenerate `public/sounds.json` from Mojang |
+
+## Tech stack
+
+React 18 · TypeScript · Vite · Tailwind CSS · react-window (virtualized grid) · Vitest
+
+## Project structure
 
 ```
-public/
-  sounds/           # All Minecraft sounds (folders, .ogg)
-  sounds.json       # Manifest of sounds and categories
+scripts/update-sounds.mjs   # Manifest generator (Mojang asset index → public/sounds.json)
+public/sounds.json          # Committed sound manifest (name → hash)
 src/
-  components/       # React components (player, SoundCard, etc.)
-  pages/            # Main pages (Index.tsx)
-  utils/            # Utilities (favorites, etc.)
-  index.css         # Global styles (Tailwind)
-  ...
+  app/config.ts             # Asset host + manifest URL
+  features/
+    sounds/                 # Manifest loading, asset resolving, filtering
+    player/                 # Headless audio player + PlayerBar UI
+    favorites/              # localStorage-backed favorites store
+    theme/                  # Light/dark theme hook
+  components/               # SoundCard, SoundGrid, Header, SearchBar, …
+  pages/                    # Home, NotFound
 ```
 
-## ⚡ Installation & Usage
+## Deployment
 
-1. **Install dependencies**:
-   ```sh
-   npm install
-   # or
-   bun install
-   ```
-2. **Start in development**:
-   ```sh
-   npm run dev
-   # or
-   bun run dev
-   ```
-3. **Open the app**: http://localhost:5173
+A GitHub Actions workflow (`.github/workflows/deploy.yml`) builds and publishes to **GitHub Pages** on every push to `main`. Project pages are served from `/<repo>/`; the workflow sets `VITE_BASE=/mc_sounds/` accordingly. For a custom domain or user/org page, set `VITE_BASE=/`.
 
-## 🚢 Deployment
+Any static host (Vercel, Netlify, Cloudflare Pages) works too — just `npm run build` and serve `dist/`.
 
-- Static build:
-  ```sh
-  npm run build
-  # or
-  bun run build
-  ```
-- The generated files are in `dist/`.
-- Can be deployed to Vercel, Netlify, GitHub Pages, etc.
+## Contributing
 
-## 🛠️ Technologies Used
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **React 18**
-- **TypeScript**
-- **Tailwind CSS**
-- **@hello-pangea/dnd** (drag & drop)
-- **react-h5-audio-player** (custom audio player)
+## License & credits
 
-## 🎨 Customization
+Licensed under the [GNU GPL v3.0](LICENSE).
 
-- Add your own sounds in `public/sounds/` and update `sounds.json`.
-- Change colors or theme in `tailwind.config.ts`.
-
-## 🙏 Credits
-
-- Sounds extracted from Minecraft Java Edition (© Mojang/Microsoft, personal/educational use).
-- UI inspired by the Minecraft universe.
-
----
-
-## 📄 License
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
-
-© 2025-present djeel
+Minecraft and all related sounds are © Mojang Studios / Microsoft. This project is an unofficial, fan-made tool and is not affiliated with or endorsed by Mojang. Audio is streamed from Mojang's official servers and is not redistributed by this project.

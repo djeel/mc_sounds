@@ -1,306 +1,141 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. */
-
+/*
+  Design system — monospace, high-contrast, single green accent, blocky.
+  Colors are space-separated RGB channels consumed via rgb(var(--token)).
+*/
 @layer base {
   :root {
-    --background: 255 255 255;
-    --foreground: 0 0 0;
+    --background: 244 246 244;
+    --foreground: 20 23 21;
     --card: 255 255 255;
-    --card-foreground: 0 0 0;
-    --popover: 255 255 255;
-    --popover-foreground: 0 0 0;
-    --primary: 27 217 106; /* #1BD96A */
-    --primary-foreground: 255 255 255;
-    --secondary: 255 255 255;
-    --secondary-foreground: 0 0 0;
-    --muted: 255 255 255;
-    --muted-foreground: 0 0 0;
-    --accent: 27 217 106;
-    --accent-foreground: 255 255 255;
-    --destructive: 0 0 0;
-    --destructive-foreground: 255 255 255;
-    --border: 0 0 0; /* noir en light */
-    --input: 255 255 255;
-    --ring: 27 217 106;
-    --radius: 0.375rem;
-  }
-  .dark {
-    --background: 0 0 0;
-    --foreground: 255 255 255;
-    --card: 0 0 0;
-    --card-foreground: 255 255 255;
-    --popover: 0 0 0;
-    --popover-foreground: 255 255 255;
+    --card-foreground: 20 23 21;
+    --muted: 235 238 235;
+    --muted-foreground: 96 102 97;
+    --border: 20 23 21;
     --primary: 27 217 106;
-    --primary-foreground: 0 0 0;
-    --secondary: 0 0 0;
-    --secondary-foreground: 255 255 255;
-    --muted: 0 0 0;
-    --muted-foreground: 255 255 255;
+    --primary-foreground: 17 17 17;
     --accent: 27 217 106;
-    --accent-foreground: 0 0 0;
-    --destructive: 255 255 255;
-    --destructive-foreground: 0 0 0;
-    --border: 255 255 255; /* blanc en dark */
-    --input: 0 0 0;
+    --accent-foreground: 17 17 17;
+    --destructive: 220 38 38;
+    --destructive-foreground: 255 255 255;
     --ring: 27 217 106;
-    --radius: 0.375rem;
+  }
+
+  .dark {
+    --background: 8 11 9;
+    --foreground: 240 243 240;
+    --card: 17 21 18;
+    --card-foreground: 240 243 240;
+    --muted: 24 29 26;
+    --muted-foreground: 150 158 152;
+    --border: 56 64 58;
+    --primary: 27 217 106;
+    --primary-foreground: 8 11 9;
+    --accent: 27 217 106;
+    --accent-foreground: 8 11 9;
+    --destructive: 248 113 113;
+    --destructive-foreground: 8 11 9;
+    --ring: 27 217 106;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-background text-foreground font-mono antialiased;
+  }
+
+  /* Keyboard focus is visible; mouse focus stays quiet. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Thin, themed scrollbars that pick up the green accent on hover. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border)) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--border));
+    border: 2px solid rgb(var(--background));
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--primary));
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* Honor reduced-motion: keep things still for users who ask for it. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
-html, body {
-  color-scheme: light dark;
-  background-color: #fff !important;
-  color: #222 !important;
-}
+@layer components {
+  /* Blocky interactive surface: thin border, fills green on hover/active. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border border-border bg-card
+      px-3 py-2 text-sm font-medium text-foreground transition duration-150
+      hover:bg-primary hover:text-primary-foreground hover:border-primary
+      active:translate-y-px
+      disabled:pointer-events-none disabled:opacity-40;
+  }
 
-body.dark, html.dark {
-  background-color: #000 !important;
-  color: #fff !important;
-}
+  .btn-icon {
+    @apply btn p-2;
+  }
 
-body {
-  background-color: rgb(var(--background));
-  color: rgb(var(--foreground));
-  font-family: 'JetBrains Mono', monospace;
-}
+  /* Pressed / active toggle state. */
+  .btn-active {
+    @apply bg-primary text-primary-foreground border-primary;
+  }
 
-/* Boutons et éléments interactifs */
-.minecraft-button,
-button.minecraft-button {
-  position: relative;
-  background-color: rgb(var(--card));
-  border: 1px solid rgb(var(--foreground)); /* réduit de 2px à 1px */
-  color: rgb(var(--foreground));
-  transition: all 0.15s;
-  box-shadow: none;
-  cursor: pointer;
-}
-.minecraft-button:hover,
-.minecraft-button:focus,
-button.minecraft-button:hover,
-button.minecraft-button:focus {
-  background-color: rgb(var(--primary)) !important;
-  color: #fff !important;
-  border-color: rgb(var(--primary-green-600, 22,163,74)) !important;
-}
-.dark .minecraft-button:hover,
-.dark .minecraft-button:focus,
-.dark button.minecraft-button:hover,
-.dark button.minecraft-button:focus {
-  background-color: rgb(var(--primary)) !important;
-  color: #fff !important;
-  border-color: rgb(var(--primary-green-600, 22,163,74)) !important;
-}
-.minecraft-button:active {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-.minecraft-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background-color: rgb(var(--card));
-  color: rgb(var(--foreground));
-  border-color: rgb(var(--foreground));
-}
-.minecraft-button:disabled:hover,
-.minecraft-button:disabled:focus {
-  background-color: rgb(var(--card));
-  color: rgb(var(--foreground));
-  border-color: rgb(var(--foreground));
-  transform: none;
-}
-.dark .minecraft-button.active {
-  background: rgb(var(--primary)) !important;
-  color: #fff !important;
-  border-color: rgb(var(--primary-green-600, 22,163,74)) !important;
-}
-.minecraft-button.active {
-  background: rgb(var(--primary)) !important;
-  color: #fff !important;
-  border-color: rgb(var(--primary-green-600, 22,163,74)) !important;
-}
+  .tab {
+    @apply btn whitespace-nowrap;
+  }
 
-.sound-card {
-  padding: 1rem;
-  border-radius: 0;
-  background: rgb(var(--card));
-  color: rgb(var(--card-foreground));
-  border: 1px solid rgb(var(--foreground)); /* réduit de 2px à 1px */
-  transition: border-color 0.15s;
-  box-shadow: none;
-}
-.sound-card:hover {
-  border-color: rgb(var(--foreground));
-}
+  .panel {
+    @apply border border-border bg-card;
+  }
 
-.tab-button {
-  padding: 0.5rem 1rem;
-  font-size: 1rem;
-  font-weight: 500;
-  border-radius: 0;
-  background: rgb(var(--card));
-  color: rgb(var(--foreground));
-  border: 1px solid rgb(var(--foreground)); /* réduit de 2px à 1px */
-  transition: all 0.15s;
-  box-shadow: none;
-}
-.tab-button.active,
-.tab-button:focus,
-.tab-button:hover {
-  background: rgb(var(--primary));
-  color: #fff;
-  border-color: rgb(var(--foreground));
-  box-shadow: none;
-}
-.dark .tab-button.active {
-  background: rgb(var(--primary)) !important;
-  color: #fff !important;
-  border-color: rgb(var(--primary-green-600, 22,163,74)) !important;
-}
-.tab-button:active {
-  background: rgb(var(--primary));
-  color: #fff;
-  border-color: rgb(var(--foreground));
-  box-shadow: none;
-}
+  .sound-card {
+    @apply flex h-full flex-col justify-between border border-border bg-card p-4
+      transition duration-150 hover:-translate-y-0.5 hover:border-primary;
+  }
 
-/* Placeholder et input */
-input,
-textarea {
-  background: rgb(var(--input));
-  color: rgb(var(--foreground));
-  border: 1px solid rgb(var(--foreground)); /* réduit de 2px à 1px */
-  border-radius: 0;
-}
-input::placeholder,
-textarea::placeholder {
-  color: rgb(var(--foreground)) !important;
-  opacity: 0.6;
-}
-
-/* Accent, focus, etc. */
-:focus {
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-/* Icônes et strokes : noir/blanc selon le thème, jamais vert */
-svg, .icon {
-  stroke: #000 !important;
-  color: #000 !important;
-}
-.dark svg, .dark .icon {
-  stroke: #fff !important;
-  color: #fff !important;
-}
-
-/* Les éléments cliquables (boutons, tabs, etc.) passent en vert au hover/focus/active mais gardent un contour noir/blanc */
-.bg-primary {
-  background-color: #1BD96A !important;
-  border-radius: 0 !important;
-}
-.text-primary {
-  color: #1BD96A !important;
-}
-.border-primary {
-  border-color: rgb(var(--foreground)) !important;
-}
-
-/* Suppression des arrondis et ombres globalement */
-* {
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-.minecraft-button, .sound-card {
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-/* Pour le carré du header */
-.bg-primary {
-  border-radius: 0 !important;
-}
-
-/* Bouton toggle theme personnalisé */
-.theme-toggle-button {
-  position: relative;
-  width: 2.75rem;
-  height: 1.5rem;
-  background: rgb(var(--card));
-  border: 1px solid rgb(var(--foreground)); /* réduit de 2px à 1px */
-  cursor: pointer;
-  transition: all 0.15s;
-  display: flex;
-  align-items: center;
-  padding: 0.125rem !important; /* Marge égale sur tous les côtés du carré */
-  box-sizing: border-box;
-}
-.theme-toggle-button:hover {
-  background: rgb(var(--primary));
-}
-
-.theme-toggle-thumb {
-  width: 1.25rem;
-  height: 1.25rem;
-  background: rgb(var(--foreground));
-  transition: transform 0.15s;
-  transform: translateX(0);
-  border-radius: 50%;
-}
-.theme-toggle-thumb.checked {
-  transform: translateX(1.25rem);
-  background: #000;
-}
-.dark .theme-toggle-thumb.checked {
-  background: #fff !important;
-}
-
-.bg-background {
-  background-color: #fff !important;
-}
-.dark .bg-background {
-  background-color: #000 !important;
-}
-.text-foreground {
-  color: #222 !important;
-}
-.dark .text-foreground {
-  color: #fff !important;
-}
-
-header, footer, .bg-card, .bg-popover, .bg-muted, .bg-accent, .bg-primary {
-  background-color: #fff !important;
-}
-.dark header, .dark footer, .dark .bg-card, .dark .sound-card, .dark .minecraft-button, .dark .tab-button, .dark .bg-popover, .dark .bg-muted, .dark .bg-accent, .dark .bg-primary {
-  background-color: #000 !important;
-  border-color: rgb(var(--border)) !important;
-  outline: none !important;
-}
-
-/* Global button hover/focus for all site buttons (including tabs, header, etc.) */
-button:not(.minecraft-button):hover,
-button:not(.minecraft-button):focus,
-.tab-button:hover,
-.tab-button:focus,
-[role=button]:hover,
-[role=button]:focus {
-  background-color: rgb(var(--primary)) !important;
-  color: #fff !important;
-  border-color: rgb(var(--primary-green-600, 22,163,74)) !important;
-}
-.dark button:not(.minecraft-button):hover,
-.dark button:not(.minecraft-button):focus,
-.dark .tab-button:hover,
-.dark .tab-button:focus,
-.dark [role=button]:hover,
-.dark [role=button]:focus {
-  background-color: rgb(var(--primary)) !important;
-  color: #fff !important;
-  border-color: rgb(var(--primary-green-600, 22,163,74)) !important;
+  /* Range input themed to the accent, flat thumb. */
+  .range {
+    @apply h-1.5 w-full cursor-pointer appearance-none bg-muted;
+    accent-color: rgb(var(--primary));
+  }
+  .range::-webkit-slider-thumb {
+    @apply h-3 w-3 appearance-none bg-primary;
+  }
+  .range::-moz-range-thumb {
+    @apply h-3 w-3 appearance-none border-0 bg-primary;
+  }
 }
