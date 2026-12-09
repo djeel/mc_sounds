@@ -15,7 +15,7 @@ Datapack, map, resource-pack and plugin makers. Casual listeners can browse with
 ## Next verified milestones
 1. Map Java sound event identifiers to their actual audio variants from the versioned Minecraft sound definitions. Only then enable valid `/playsound` snippets; test version differences.
 2. Add direct links to filtered sounds and a version-update CI check; preserve old-version behavior deliberately.
-3. Test player failures, queue size, mobile player occlusion, keyboard navigation, and reduced motion in a real browser.
+3. Test player failures, queue size, keyboard navigation, and reduced motion in a real browser; keep the compact mobile player from covering results.
 4. After audience feedback, consider French localization and a contribution page.
 
 ## Sustainability boundary

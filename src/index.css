@@ -124,6 +124,10 @@
     @apply btn whitespace-nowrap;
   }
 
+  .tab.btn-active {
+    @apply bg-primary text-primary-foreground border-primary;
+  }
+
   .panel {
     @apply border border-border bg-card;
   }

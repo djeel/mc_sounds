@@ -22,7 +22,9 @@ interface PlayerBarProps {
 }
 
 export function PlayerBar({ player, favorites, onToggleFavorite }: PlayerBarProps) {
-  const [minimized, setMinimized] = useState(false);
+  const [minimized, setMinimized] = useState(
+    () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches === true,
+  );
   const { current, queue, index, isPlaying, isLooping, progress, duration } = player;
 
   if (!current) return null;
@@ -30,17 +32,22 @@ export function PlayerBar({ player, favorites, onToggleFavorite }: PlayerBarProp
   return (
     <section
       aria-label="Audio player"
-      className="panel fixed bottom-4 right-4 z-30 flex w-[min(360px,calc(100vw-2rem))] animate-fade-in flex-col"
+      className="panel fixed inset-x-0 bottom-0 z-30 flex w-full flex-col sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[min(360px,calc(100vw-2rem))]"
     >
       {/* Title bar */}
       <header className="flex items-center justify-between border-b border-border">
-        <p className="truncate px-3 py-2 text-xs font-medium" title={current.label}>
+        <p className="min-w-0 flex-1 truncate px-3 py-2 text-xs font-medium" title={current.label}>
           {current.label}
         </p>
+        {minimized && (
+          <button type="button" onClick={player.togglePlay} className="btn-icon h-11 w-11 border-0 border-l border-border" aria-label={isPlaying ? "Pause" : "Play"}>
+            {isPlaying ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setMinimized((m) => !m)}
-          className="btn-icon border-0 border-l border-border"
+          className="btn-icon h-11 w-11 border-0 border-l border-border"
           aria-label={minimized ? "Expand player" : "Minimize player"}
           aria-expanded={!minimized}
         >

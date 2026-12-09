@@ -2,12 +2,13 @@
 
 A fast, static web player to explore, search, and listen to every **Minecraft Java Edition** sound in your browser.
 
-- Instant search with relevance ranking, plus filtering by category or favorites
+- Instant search with relevance ranking, scoped by category or favorites; All sounds opens the whole archive
 - Floating player with a queue, play/pause, next/previous, loop, seek, and minimize
-- Build a queue: add any sound, reorder by selecting, remove, or "Play all"
+- Build a queue: add any sound, select an item, remove it, or play the visible results
 - Persistent favorites (stored in `localStorage`)
-- Download any sound
-- Light/dark theme with no flash on load
+- Copy the raw sound **asset path** for resource-pack workflows (not a `/playsound` event identifier)
+- Open the audio file on Mojang's CDN in a new tab; browser download behavior depends on the CDN and browser
+- Light/dark theme and keyboard `/` shortcut for search
 - 100% static -- no backend, deployable anywhere
 
 ## How it works (and why no audio is committed)
@@ -69,6 +70,10 @@ src/
   pages/                     # Home, NotFound
   test/                      # Test utilities
 ```
+
+## Product direction
+
+See [PRODUCT.md](PRODUCT.md) for the audience, versioned sound-event mapping roadmap and donation boundary. [DESIGN.md](DESIGN.md) records the current visual tokens.
 
 ## Design system
 
