@@ -1,6 +1,7 @@
 import type { Sound } from "./types";
 
-/** Pseudo-category id for the favorites view. */
+/** Pseudo-category ids for browsing the whole library and saved sounds. */
+export const ALL_TAB = "all";
 export const FAVORITES_TAB = "favorites";
 
 /** Rank sounds by relevance to a search term (exact > prefix > substring). */
@@ -35,6 +36,7 @@ export function selectByCategory(
   category: string,
   favorites: ReadonlySet<string>,
 ): Sound[] {
+  if (category === ALL_TAB) return sounds;
   if (category === FAVORITES_TAB) {
     return sounds.filter((sound) => favorites.has(sound.id));
   }
@@ -46,7 +48,6 @@ export function visibleSounds(
   sounds: Sound[],
   options: { search: string; category: string; favorites: ReadonlySet<string> },
 ): Sound[] {
-  const query = options.search.trim();
-  if (query) return searchSounds(sounds, query);
-  return selectByCategory(sounds, options.category, options.favorites);
+  const scoped = selectByCategory(sounds, options.category, options.favorites);
+  return options.search.trim() ? searchSounds(scoped, options.search) : scoped;
 }
