@@ -50,4 +50,26 @@ describe("buildSound", () => {
       url: `${ASSET_BASE_URL}/ab/abcd1234`,
     });
   });
+
+  it("keeps built event identifiers isolated from later manifest-array changes", () => {
+    const events = ["block.note_block.pling"];
+    const sound = buildSound({
+      name: "block/note_block/bass",
+      hash: "abcd1234",
+      events,
+    });
+
+    events.push("block.note_block.note_block");
+    expect(sound.events).toEqual(["block.note_block.pling"]);
+  });
+
+  it("preserves official event identifiers from the manifest", () => {
+    const sound = buildSound({
+      name: "block/note_block/bass",
+      hash: "abcd1234",
+      events: ["block.note_block.pling", "block.note_block.note_block"],
+    });
+
+    expect(sound.events).toEqual(["block.note_block.pling", "block.note_block.note_block"]);
+  });
 });

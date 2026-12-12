@@ -25,14 +25,14 @@ export function PlayerBar({ player, favorites, onToggleFavorite }: PlayerBarProp
   const [minimized, setMinimized] = useState(
     () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches === true,
   );
-  const { current, queue, index, isPlaying, isLooping, progress, duration } = player;
+  const { current, queue, index, isPlaying, isLooping, progress, duration, error } = player;
 
   if (!current) return null;
 
   return (
     <section
       aria-label="Audio player"
-      className="panel fixed inset-x-0 bottom-0 z-30 flex w-full flex-col sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[min(360px,calc(100vw-2rem))]"
+      className="panel fixed inset-x-0 bottom-0 z-30 flex w-full flex-col pb-[env(safe-area-inset-bottom)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[min(360px,calc(100vw-2rem))]"
     >
       {/* Title bar */}
       <header className="flex items-center justify-between border-b border-border">
@@ -58,6 +58,12 @@ export function PlayerBar({ player, favorites, onToggleFavorite }: PlayerBarProp
           )}
         </button>
       </header>
+
+      {error && (
+        <p role="alert" className="border-b border-destructive/50 px-3 py-2 text-xs text-foreground">
+          {error}
+        </p>
+      )}
 
       {!minimized && (
         <div className="flex flex-col gap-3 p-3">

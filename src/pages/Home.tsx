@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Headphones, Heart, Play, SearchX } from "lucide-react";
+import { ArrowUpRight, Heart, Play, SearchX } from "lucide-react";
 import { Header } from "@/components/Header";
 import { SearchBar } from "@/components/SearchBar";
 import { CategoryTabs } from "@/components/CategoryTabs";
@@ -68,34 +68,30 @@ export default function Home() {
       </header>
 
       <main className="container flex w-full flex-1 flex-col">
-        <section className="grid gap-6 border-b border-border py-6 sm:py-11 lg:grid-cols-[minmax(0,1.35fr)_minmax(17rem,0.65fr)] lg:gap-16">
+        <section className="flex flex-col justify-between gap-3 border-b border-border py-4 sm:flex-row sm:items-end sm:py-5">
           <div className="min-w-0">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Minecraft Java Edition / sound archive
             </p>
-            <h1 className="max-w-[16ch] text-3xl font-bold leading-[1.08] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
-              Find the sound<span className="text-primary">.</span> Keep the flow<span className="text-primary">.</span>
+            <h1 className="mt-1 text-balance text-2xl font-bold leading-tight tracking-[-0.06em] sm:text-3xl">
+              Minecraft sound index
             </h1>
-            <p className="mt-5 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
-              Search the audio assets, audition a take, and copy its path. Built for makers who need the right sound without digging through game files.
+            <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground sm:text-sm">
+              Search assets or Java event IDs; preview a sound and copy its path or a verified <code>/playsound</code> command when available.
             </p>
           </div>
-          <aside className="hidden flex-col justify-end border-l-2 border-primary pl-5 text-sm leading-6 lg:flex lg:pb-2">
-            <Headphones className="mb-4 h-6 w-6 text-primary" aria-hidden />
-            <p className="font-semibold">A field guide to Minecraft audio.</p>
-            <p className="mt-2 text-muted-foreground">
-              {sounds.length.toLocaleString()} assets from Java {version}. Audio streams directly from Mojang; your favorites stay in this browser.
-            </p>
-          </aside>
+          <p className="shrink-0 text-xs text-muted-foreground">
+            <strong className="text-foreground">{sounds.length.toLocaleString()}</strong> assets · Java {version}
+          </p>
         </section>
 
         <section id="sound-library" aria-label="Sound library" className="flex min-w-0 flex-1 flex-col py-6 sm:py-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] accent-text">Explore / 01</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">The library</h2>
+              <h2 className="mt-1 text-balance text-2xl font-bold tracking-tight sm:text-3xl">The library</h2>
             </div>
-            <p className="text-xs text-muted-foreground">Find by name, asset path, or category.</p>
+            <p className="text-xs text-muted-foreground">Find by name, asset path, Java event ID, or category.</p>
           </div>
           <div className="mt-5 max-w-3xl">
             <SearchBar value={search} onChange={setSearch} />

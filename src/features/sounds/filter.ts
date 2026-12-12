@@ -14,12 +14,21 @@ export function searchSounds(sounds: Sound[], term: string): Sound[] {
     const label = sound.label.toLowerCase();
     const name = sound.name.toLowerCase();
     const category = sound.category.toLowerCase();
+    const events = (sound.events ?? []).map((event) => event.toLowerCase());
 
     let score = 0;
-    if (label === query || category === query) score = 100;
-    else if (label.startsWith(query) || name.startsWith(query)) score = 75;
-    else if (label.includes(query) || name.includes(query) || category.includes(query))
-      score = 50;
+    if (label === query || category === query || events.includes(query)) score = 100;
+    else if (
+      label.startsWith(query) ||
+      name.startsWith(query) ||
+      events.some((event) => event.startsWith(query))
+    ) score = 75;
+    else if (
+      label.includes(query) ||
+      name.includes(query) ||
+      category.includes(query) ||
+      events.some((event) => event.includes(query))
+    ) score = 50;
 
     if (score > 0) scored.push({ sound, score });
   }

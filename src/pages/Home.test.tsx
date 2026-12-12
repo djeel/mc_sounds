@@ -25,6 +25,13 @@ vi.mock("@/features/player/PlayerBar", () => ({ PlayerBar: () => null }));
 vi.mock("@/components/ThemeToggle", () => ({ ThemeToggle: () => null }));
 
 describe("Home", () => {
+  it("keeps the introduction creator-focused and the library primary", () => {
+    render(<Home />);
+    expect(screen.getByRole("heading", { level: 1, name: "Minecraft sound index" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Sound library" })).toBeInTheDocument();
+    expect(screen.getByText((_, element) => element?.tagName === "P" && element.textContent?.replace(/\s+/g, " ") === "2 assets · Java 26.2")).toBeInTheDocument();
+  });
+
   it("opens the complete library instead of hiding most sounds", () => {
     render(<Home />);
     expect(screen.getByTestId("grid-size")).toHaveTextContent("2 visible");

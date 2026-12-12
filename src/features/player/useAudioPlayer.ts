@@ -6,6 +6,7 @@ export interface AudioPlayer {
   index: number;
   current: Sound | null;
   isPlaying: boolean;
+  error: string | null;
   isLooping: boolean;
   progress: number;
   duration: number;
@@ -29,6 +30,7 @@ export interface AudioPlayer {
 /** Headless audio player driving a single HTMLAudioElement. */
 export function useAudioPlayer(): AudioPlayer {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const previousTrackRef = useRef<Sound | null>(null);
   if (audioRef.current === null && typeof Audio !== "undefined") {
     audioRef.current = new Audio();
   }
@@ -36,6 +38,7 @@ export function useAudioPlayer(): AudioPlayer {
   const [queue, setQueue] = useState<Sound[]>([]);
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isLooping, setIsLooping] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -53,6 +56,10 @@ export function useAudioPlayer(): AudioPlayer {
 
     const onTime = () => setProgress(audio.currentTime);
     const onMeta = () => setDuration(audio.duration);
+    const onError = () => {
+      setIsPlaying(false);
+      setError("Unable to play this sound. Please try another track.");
+    };
     const onEnded = () => {
       const { queueLength, index: i, isLooping: loop } = stateRef.current;
       if (i < queueLength - 1) setIndex(i + 1);
@@ -62,10 +69,12 @@ export function useAudioPlayer(): AudioPlayer {
 
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("loadedmetadata", onMeta);
+    audio.addEventListener("error", onError);
     audio.addEventListener("ended", onEnded);
     return () => {
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("loadedmetadata", onMeta);
+      audio.removeEventListener("error", onError);
       audio.removeEventListener("ended", onEnded);
     };
   }, []);
@@ -74,22 +83,35 @@ export function useAudioPlayer(): AudioPlayer {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    let active = true;
+
+    if (previousTrackRef.current !== current) {
+      previousTrackRef.current = current;
+      setProgress(0);
+      setDuration(0);
+      setError(null);
+      audio.currentTime = 0;
+    }
 
     if (!current) {
       audio.pause();
-      return;
+      return () => { active = false; };
     }
 
     if (audio.src !== current.url) {
       audio.src = current.url;
-      setProgress(0);
     }
 
     if (isPlaying) {
-      void audio.play().catch(() => setIsPlaying(false));
+      void audio.play().catch(() => {
+        if (!active) return;
+        setIsPlaying(false);
+        setError("Unable to play this sound. Please try another track.");
+      });
     } else {
       audio.pause();
     }
+    return () => { active = false; };
   }, [current, isPlaying]);
 
   const play = useCallback((sound: Sound) => {
@@ -134,12 +156,10 @@ export function useAudioPlayer(): AudioPlayer {
   }, [current]);
 
   const next = useCallback(() => {
-    setIndex((i) => {
-      if (i < queue.length - 1) return i + 1;
-      if (isLooping && queue.length > 0) return 0;
-      return i;
-    });
-  }, [queue.length, isLooping]);
+    if (index < queue.length - 1) setIndex(index + 1);
+    else if (isLooping && queue.length > 0) setIndex(0);
+    else setIsPlaying(false);
+  }, [index, queue.length, isLooping]);
 
   const previous = useCallback(() => {
     const audio = audioRef.current;
@@ -186,6 +206,7 @@ export function useAudioPlayer(): AudioPlayer {
       index,
       current,
       isPlaying,
+      error,
       isLooping,
       progress,
       duration,
@@ -207,6 +228,7 @@ export function useAudioPlayer(): AudioPlayer {
       index,
       current,
       isPlaying,
+      error,
       isLooping,
       progress,
       duration,

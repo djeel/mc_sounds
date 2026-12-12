@@ -4,6 +4,8 @@ export interface RawSound {
   name: string;
   /** SHA-1 hash used to resolve the playable URL. */
   hash: string;
+  /** Mojang Java sound event identifiers associated with this asset, when mapped. */
+  events?: string[];
 }
 
 /** Top-level shape of the generated manifest. */
@@ -27,6 +29,8 @@ export interface Sound {
   hash: string;
   /** Fully-resolved playable URL. */
   url: string;
+  /** Actual Java sound event identifiers from the version-matched sound definitions. */
+  events?: string[];
 }
 
 /** A loaded, ready-to-render sound library. */

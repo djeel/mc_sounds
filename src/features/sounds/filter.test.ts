@@ -13,6 +13,11 @@ const sounds = [
   buildSound({ name: "block/stone/break1", hash: "b1" }),
   buildSound({ name: "block/stone/step1", hash: "b2" }),
   buildSound({ name: "entity/creeper/say1", hash: "c1" }),
+  buildSound({
+    name: "ambient/nether/crimson_forest/addition1",
+    hash: "d1",
+    events: ["ambient.crimson_forest.additions", "ambient.warped_forest.additions"],
+  }),
 ];
 
 describe("searchSounds", () => {
@@ -28,6 +33,13 @@ describe("searchSounds", () => {
   it("matches on category and name", () => {
     const results = searchSounds(sounds, "creeper");
     expect(results.map((s) => s.name)).toContain("entity/creeper/say1");
+  });
+
+  it("matches event identifiers that are not present in the asset path", () => {
+    const results = searchSounds(sounds, "ambient.warped_forest.additions");
+    expect(results.map((sound) => sound.name)).toEqual([
+      "ambient/nether/crimson_forest/addition1",
+    ]);
   });
 
   it("excludes non-matching sounds", () => {

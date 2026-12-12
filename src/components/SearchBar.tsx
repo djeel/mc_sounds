@@ -32,9 +32,11 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
       <input
         ref={inputRef}
         type="search"
+        name="sound-search"
+        autoComplete="off"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Search assets, e.g. creeper, cave, block/stone…"
+        placeholder="Search names, asset paths, Java event IDs…"
         aria-label="Search sounds"
         className="w-full border border-border bg-card py-4 pl-12 pr-24 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary"
       />
