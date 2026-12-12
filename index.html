@@ -4,13 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://resources.download.minecraft.net" crossorigin />
     <title>MC Sounds — Minecraft sound explorer</title>
     <meta
       name="description"
       content="Explore, search, and listen to every Minecraft Java Edition sound in your browser. Fast, static, and open source."
     />
     <meta name="author" content="djeel" />
-    <meta name="theme-color" content="#1BD96A" />
+    <meta name="theme-color" content="#F4F6F4" />
 
     <meta property="og:title" content="MC Sounds" />
     <meta
@@ -32,6 +35,9 @@
             (!stored &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
+          document
+            .querySelector('meta[name="theme-color"]')
+            ?.setAttribute("content", dark ? "#080B09" : "#F4F6F4");
         } catch {}
       })();
     </script>
