@@ -82,7 +82,7 @@ The app uses a monospace typeface, high-contrast black/white palette with a gree
 
 ## Deployment
 
-Production is hosted on the project VPS at [mcsounds.djeel.org](https://mcsounds.djeel.org) and served through Nginx. The repository's GitHub Actions workflow still builds and publishes a separate GitHub Pages site on pushes to `main`; that workflow does **not** deploy to or verify the production VPS. VPS releases are deployed and verified separately by the operator.
+Production is served at [mcsounds.djeel.org](https://mcsounds.djeel.org) from the VPS over Nginx. GitHub Actions verifies code but does not deploy production. VPS releases are deployed separately.
 
 ## Contributing
 
