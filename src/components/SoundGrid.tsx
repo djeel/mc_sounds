@@ -4,7 +4,7 @@ import { SoundCard } from "./SoundCard";
 import type { Sound } from "@/features/sounds/types";
 
 const MIN_COLUMN_WIDTH = 240;
-const ROW_HEIGHT = 168;
+const ROW_HEIGHT = 184;
 const SCROLLBAR_GUTTER = 16;
 
 interface SoundGridProps {

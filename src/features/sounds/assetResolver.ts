@@ -34,5 +34,6 @@ export function buildSound(raw: RawSound): Sound {
     category: toCategory(raw.name),
     hash: raw.hash,
     url: assetUrl(raw.hash),
+    ...(raw.events ? { events: [...raw.events] } : {}),
   };
 }

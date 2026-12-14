@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildSound } from "./assetResolver";
 import {
+  ALL_TAB,
   FAVORITES_TAB,
   searchSounds,
   selectByCategory,
@@ -12,6 +13,11 @@ const sounds = [
   buildSound({ name: "block/stone/break1", hash: "b1" }),
   buildSound({ name: "block/stone/step1", hash: "b2" }),
   buildSound({ name: "entity/creeper/say1", hash: "c1" }),
+  buildSound({
+    name: "ambient/nether/crimson_forest/addition1",
+    hash: "d1",
+    events: ["ambient.crimson_forest.additions", "ambient.warped_forest.additions"],
+  }),
 ];
 
 describe("searchSounds", () => {
@@ -29,12 +35,23 @@ describe("searchSounds", () => {
     expect(results.map((s) => s.name)).toContain("entity/creeper/say1");
   });
 
+  it("matches event identifiers that are not present in the asset path", () => {
+    const results = searchSounds(sounds, "ambient.warped_forest.additions");
+    expect(results.map((sound) => sound.name)).toEqual([
+      "ambient/nether/crimson_forest/addition1",
+    ]);
+  });
+
   it("excludes non-matching sounds", () => {
     expect(searchSounds(sounds, "zzz")).toHaveLength(0);
   });
 });
 
 describe("selectByCategory", () => {
+  it("returns the entire library for All", () => {
+    expect(selectByCategory(sounds, ALL_TAB, new Set())).toEqual(sounds);
+  });
+
   it("filters by category", () => {
     const results = selectByCategory(sounds, "block", new Set());
     expect(results).toHaveLength(2);
@@ -48,10 +65,19 @@ describe("selectByCategory", () => {
 });
 
 describe("visibleSounds", () => {
-  it("prefers search over category when a query is present", () => {
+  it("keeps search inside the selected category", () => {
     const results = visibleSounds(sounds, {
       search: "cave",
       category: "block",
+      favorites: new Set(),
+    });
+    expect(results).toEqual([]);
+  });
+
+  it("searches the whole library on All", () => {
+    const results = visibleSounds(sounds, {
+      search: "cave",
+      category: ALL_TAB,
       favorites: new Set(),
     });
     expect(results.map((s) => s.name)).toEqual(["ambient/cave/cave1"]);

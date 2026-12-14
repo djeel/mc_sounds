@@ -15,8 +15,9 @@
     --card-foreground: 20 23 21;
     --muted: 235 238 235;
     --muted-foreground: 96 102 97;
-    --border: 20 23 21;
+    --border: 188 197 190;
     --primary: 27 217 106;
+    --primary-text: 12 104 56;
     --primary-foreground: 17 17 17;
     --accent: 27 217 106;
     --accent-foreground: 17 17 17;
@@ -26,6 +27,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 8 11 9;
     --foreground: 240 243 240;
     --card: 17 21 18;
@@ -34,6 +36,7 @@
     --muted-foreground: 150 158 152;
     --border: 56 64 58;
     --primary: 27 217 106;
+    --primary-text: 27 217 106;
     --primary-foreground: 8 11 9;
     --accent: 27 217 106;
     --accent-foreground: 8 11 9;
@@ -47,11 +50,18 @@
   }
 
   html {
-    color-scheme: light dark;
+    color-scheme: light;
   }
 
   body {
     @apply bg-background text-foreground font-mono antialiased;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
   }
 
   /* Keyboard focus is visible; mouse focus stays quiet. */
@@ -97,6 +107,10 @@
 
 @layer components {
   /* Blocky interactive surface: thin border, fills green on hover/active. */
+  .accent-text {
+    color: rgb(var(--primary-text));
+  }
+
   .btn {
     @apply inline-flex items-center justify-center gap-2 border border-border bg-card
       px-3 py-2 text-sm font-medium text-foreground transition duration-150
@@ -118,12 +132,16 @@
     @apply btn whitespace-nowrap;
   }
 
+  .tab.btn-active {
+    @apply bg-primary text-primary-foreground border-primary;
+  }
+
   .panel {
     @apply border border-border bg-card;
   }
 
   .sound-card {
-    @apply flex h-full flex-col justify-between border border-border bg-card p-4
+    @apply flex h-full flex-col justify-between border border-border bg-card p-3
       transition duration-150 hover:-translate-y-0.5 hover:border-primary;
   }
 

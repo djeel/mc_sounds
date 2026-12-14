@@ -17,12 +17,14 @@
  */
 
 import { writeFile, mkdir } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 
 const VERSION_MANIFEST =
   "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 const SOUND_PREFIX = "minecraft/sounds/";
+const SOUND_DEFINITIONS = "minecraft/sounds.json";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT = join(__dirname, "..", "public", "sounds.json");
@@ -33,6 +35,62 @@ async function fetchJson(url) {
     throw new Error(`HTTP ${res.status} fetching ${url}`);
   }
   return res.json();
+}
+
+/** Reverse Mojang's sound-event definitions, following type:event aliases. */
+export function buildSoundEventMap(definitions) {
+  const parents = new Map();
+  const direct = new Map();
+  for (const [event, definition] of Object.entries(definitions)) {
+    if (!definition || !Array.isArray(definition.sounds)) {
+      throw new Error(`Invalid sound event definition: ${event} must contain a sounds array`);
+    }
+    for (const sound of definition.sounds) {
+      const name = typeof sound === "string"
+        ? sound
+        : sound && typeof sound === "object" && !Array.isArray(sound)
+          ? sound.name
+          : undefined;
+      if (typeof name !== "string" || name.length === 0) {
+        throw new Error(`Invalid sound entry in event ${event}`);
+      }
+      if (sound && typeof sound === "object" && sound.type === "event") {
+        if (!parents.has(name)) parents.set(name, new Set());
+        parents.get(name).add(event);
+      } else {
+        // The vanilla asset index is minecraft/sounds/<name>.ogg.
+        const asset = name.startsWith("minecraft:") ? name.slice(10) : name;
+        if (asset.includes(":")) continue; // Other namespaces are not in this index.
+        if (!direct.has(asset)) direct.set(asset, new Set());
+        direct.get(asset).add(event);
+      }
+    }
+  }
+
+  const result = new Map();
+  for (const [asset, events] of direct) {
+    const visited = new Set();
+    const pending = [...events];
+    while (pending.length) {
+      const event = pending.pop();
+      if (visited.has(event)) continue;
+      visited.add(event);
+      for (const parent of parents.get(event) || []) pending.push(parent);
+    }
+    result.set(asset, [...visited].sort());
+  }
+  return result;
+}
+
+async function fetchSoundDefinitions(hash) {
+  const url = `https://resources.download.minecraft.net/${hash.slice(0, 2)}/${hash}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (createHash("sha1").update(bytes).digest("hex") !== hash) {
+    throw new Error("Mojang sound definitions failed SHA-1 verification");
+  }
+  return JSON.parse(bytes.toString("utf8"));
 }
 
 async function main() {
@@ -50,13 +108,19 @@ async function main() {
 
   const version = await fetchJson(entry.url);
   const assetIndex = await fetchJson(version.assetIndex.url);
+  const definitionsAsset = assetIndex.objects[SOUND_DEFINITIONS];
+  if (!definitionsAsset) {
+    throw new Error(`No ${SOUND_DEFINITIONS} in Minecraft ${versionId} asset index`);
+  }
+  const eventMap = buildSoundEventMap(await fetchSoundDefinitions(definitionsAsset.hash));
 
   const sounds = Object.entries(assetIndex.objects)
     .filter(([path]) => path.startsWith(SOUND_PREFIX) && path.endsWith(".ogg"))
-    .map(([path, { hash }]) => ({
-      name: path.slice(SOUND_PREFIX.length, -".ogg".length),
-      hash,
-    }))
+    .map(([path, { hash }]) => {
+      const name = path.slice(SOUND_PREFIX.length, -".ogg".length);
+      const events = eventMap.get(name);
+      return { name, hash, ...(events ? { events } : {}) };
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 
   if (sounds.length === 0) {
@@ -66,6 +130,7 @@ async function main() {
   const output = {
     version: versionId,
     generatedAt: new Date().toISOString(),
+    eventsSourceHash: definitionsAsset.hash,
     count: sounds.length,
     sounds,
   };
@@ -73,10 +138,12 @@ async function main() {
   await mkdir(dirname(OUTPUT), { recursive: true });
   await writeFile(OUTPUT, JSON.stringify(output) + "\n");
 
-  console.log(`Wrote ${sounds.length} sounds to ${OUTPUT}`);
+  console.log(`Wrote ${sounds.length} sounds (${sounds.filter((sound) => sound.events).length} with events) to ${OUTPUT}`);
 }
 
-main().catch((err) => {
-  console.error(err.message || err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error(err.message || err);
+    process.exit(1);
+  });
+}

@@ -18,7 +18,12 @@ export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    const isDark = theme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
+      "content",
+      isDark ? "#080B09" : "#F4F6F4",
+    );
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
