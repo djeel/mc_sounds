@@ -1,3 +1,5 @@
+import { StrictMode } from "react";
+import type { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Sound } from "@/features/sounds/types";
@@ -6,6 +8,15 @@ import { useAudioPlayer } from "./useAudioPlayer";
 const sounds: Sound[] = ["one", "two"].map((id) => ({
   id, name: id, label: id, category: "test", hash: id, url: `https://example.test/${id}.ogg`,
 }));
+
+const threeSounds: Sound[] = [
+  ...sounds,
+  { id: "three", name: "three", label: "three", category: "test", hash: "three", url: "https://example.test/three.ogg" },
+];
+
+function StrictModeWrapper({ children }: { children: ReactNode }) {
+  return <StrictMode>{children}</StrictMode>;
+}
 
 class MockAudio extends EventTarget {
   src = "";
@@ -95,6 +106,70 @@ describe("useAudioPlayer", () => {
     act(() => result.current.toggleLoop());
     act(() => audio.dispatchEvent(new Event("ended")));
     expect(result.current.current).toEqual(sounds[0]);
+  });
+
+  it("removes a track before the current one exactly once under StrictMode", () => {
+    const { result } = renderHook(() => useAudioPlayer(), { wrapper: StrictModeWrapper });
+    act(() => result.current.playAll(threeSounds));
+    act(() => result.current.selectIndex(2));
+    expect(result.current.current).toEqual(threeSounds[2]);
+    act(() => result.current.removeFromQueue(threeSounds[0].id));
+    expect(result.current.queue).toEqual([threeSounds[1], threeSounds[2]]);
+    expect(result.current.index).toBe(1);
+    expect(result.current.current).toEqual(threeSounds[2]);
+  });
+
+  it("applies batched removals without losing updates under StrictMode", () => {
+    const { result } = renderHook(() => useAudioPlayer(), { wrapper: StrictModeWrapper });
+    act(() => result.current.playAll(threeSounds));
+    act(() => result.current.selectIndex(2));
+    act(() => {
+      result.current.removeFromQueue(threeSounds[0].id);
+      result.current.removeFromQueue(threeSounds[1].id);
+    });
+    expect(result.current.queue).toEqual([threeSounds[2]]);
+    expect(result.current.index).toBe(0);
+    expect(result.current.current).toEqual(threeSounds[2]);
+  });
+
+  it("preserves queue behaviour when removing other positions", () => {
+    const { result } = renderHook(() => useAudioPlayer(), { wrapper: StrictModeWrapper });
+    act(() => result.current.playAll(threeSounds));
+
+    // Missing id: no change.
+    act(() => result.current.removeFromQueue("missing"));
+    expect(result.current.queue).toEqual(threeSounds);
+    expect(result.current.index).toBe(0);
+    expect(result.current.current).toEqual(threeSounds[0]);
+
+    // After current: index/current unchanged.
+    act(() => result.current.removeFromQueue(threeSounds[2].id));
+    expect(result.current.queue).toEqual([threeSounds[0], threeSounds[1]]);
+    expect(result.current.index).toBe(0);
+    expect(result.current.current).toEqual(threeSounds[0]);
+
+    // Current (not last): next track slides into the same index.
+    act(() => result.current.removeFromQueue(threeSounds[0].id));
+    expect(result.current.queue).toEqual([threeSounds[1]]);
+    expect(result.current.index).toBe(0);
+    expect(result.current.current).toEqual(threeSounds[1]);
+    expect(result.current.isPlaying).toBe(true);
+
+    // Emptying the queue stops playback.
+    act(() => result.current.removeFromQueue(threeSounds[1].id));
+    expect(result.current.queue).toEqual([]);
+    expect(result.current.current).toBeNull();
+    expect(result.current.isPlaying).toBe(false);
+  });
+
+  it("steps back when removing the current last track", () => {
+    const { result } = renderHook(() => useAudioPlayer(), { wrapper: StrictModeWrapper });
+    act(() => result.current.playAll(threeSounds));
+    act(() => result.current.selectIndex(2));
+    act(() => result.current.removeFromQueue(threeSounds[2].id));
+    expect(result.current.queue).toEqual([threeSounds[0], threeSounds[1]]);
+    expect(result.current.index).toBe(1);
+    expect(result.current.current).toEqual(threeSounds[1]);
   });
 
   it("stops at the end of a non-looping queue", () => {
