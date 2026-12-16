@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Sound } from "@/features/sounds/types";
 
 export interface AudioPlayer {
@@ -27,6 +27,97 @@ export interface AudioPlayer {
   selectIndex: (index: number) => void;
 }
 
+/**
+ * Queue, position and playback flags change together, so they live in one
+ * reducer: every transition is a pure function of the previous state, and
+ * batched actions compose instead of reading stale rendered values. Keeping
+ * transitions pure matters because React may invoke an updater more than
+ * once (e.g. eager + render-phase, or StrictMode in development); a reducer
+ * must never call another state's setter from inside itself.
+ */
+interface QueueState {
+  queue: Sound[];
+  index: number;
+  isPlaying: boolean;
+  isLooping: boolean;
+}
+
+type QueueAction =
+  | { type: "play"; sound: Sound }
+  | { type: "playAll"; sounds: Sound[] }
+  | { type: "add"; sound: Sound }
+  | { type: "remove"; id: string }
+  | { type: "clear" }
+  | { type: "togglePlay" }
+  | { type: "next" }
+  | { type: "previous" }
+  | { type: "select"; index: number }
+  | { type: "setPlaying"; isPlaying: boolean }
+  | { type: "toggleLoop" };
+
+function advance(state: QueueState): QueueState {
+  if (state.index < state.queue.length - 1) return { ...state, index: state.index + 1 };
+  if (state.isLooping && state.queue.length > 0) return { ...state, index: 0 };
+  return { ...state, isPlaying: false };
+}
+
+function queueReducer(state: QueueState, action: QueueAction): QueueState {
+  switch (action.type) {
+    case "play":
+      return { ...state, queue: [action.sound], index: 0, isPlaying: true };
+    case "playAll":
+      return action.sounds.length === 0
+        ? state
+        : { ...state, queue: action.sounds, index: 0, isPlaying: true };
+    case "add":
+      return state.queue.some((s) => s.id === action.sound.id)
+        ? state
+        : { ...state, queue: [...state.queue, action.sound] };
+    case "remove": {
+      const removedIndex = state.queue.findIndex((s) => s.id === action.id);
+      if (removedIndex === -1) return state;
+      const queue = state.queue.filter((s) => s.id !== action.id);
+      return {
+        ...state,
+        queue,
+        index:
+          removedIndex < state.index
+            ? state.index - 1
+            : Math.min(state.index, queue.length - 1),
+        isPlaying: queue.length === 0 ? false : state.isPlaying,
+      };
+    }
+    case "clear":
+      return { ...state, queue: [], index: 0, isPlaying: false };
+    case "togglePlay":
+      // Preserve the old guard: nothing to play without a current track.
+      return state.queue[state.index]
+        ? { ...state, isPlaying: !state.isPlaying }
+        : state;
+    case "next":
+      return advance(state);
+    case "previous":
+      if (state.index > 0) return { ...state, index: state.index - 1 };
+      if (state.isLooping && state.queue.length > 0) {
+        return { ...state, index: state.queue.length - 1 };
+      }
+      return state;
+    case "select":
+      return { ...state, index: action.index, isPlaying: true };
+    case "setPlaying":
+      return { ...state, isPlaying: action.isPlaying };
+    case "toggleLoop":
+      return { ...state, isLooping: !state.isLooping };
+  }
+}
+
+const initialQueueState: QueueState = {
+  queue: [],
+  index: 0,
+  isPlaying: false,
+  isLooping: false,
+};
+
 /** Headless audio player driving a single HTMLAudioElement. */
 export function useAudioPlayer(): AudioPlayer {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -35,19 +126,15 @@ export function useAudioPlayer(): AudioPlayer {
     audioRef.current = new Audio();
   }
 
-  const [queue, setQueue] = useState<Sound[]>([]);
-  const [index, setIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [{ queue, index, isPlaying, isLooping }, dispatch] = useReducer(
+    queueReducer,
+    initialQueueState,
+  );
   const [error, setError] = useState<string | null>(null);
-  const [isLooping, setIsLooping] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
 
   const current = queue[index] ?? null;
-
-  // Keep mutable copies for event handlers that must not re-bind on each change.
-  const stateRef = useRef({ queueLength: 0, index: 0, isLooping: false });
-  stateRef.current = { queueLength: queue.length, index, isLooping };
 
   // Bind audio element events once.
   useEffect(() => {
@@ -57,14 +144,11 @@ export function useAudioPlayer(): AudioPlayer {
     const onTime = () => setProgress(audio.currentTime);
     const onMeta = () => setDuration(audio.duration);
     const onError = () => {
-      setIsPlaying(false);
+      dispatch({ type: "setPlaying", isPlaying: false });
       setError("Unable to play this sound. Please try another track.");
     };
     const onEnded = () => {
-      const { queueLength, index: i, isLooping: loop } = stateRef.current;
-      if (i < queueLength - 1) setIndex(i + 1);
-      else if (loop && queueLength > 0) setIndex(0);
-      else setIsPlaying(false);
+      dispatch({ type: "next" });
     };
 
     audio.addEventListener("timeupdate", onTime);
@@ -105,7 +189,7 @@ export function useAudioPlayer(): AudioPlayer {
     if (isPlaying) {
       void audio.play().catch(() => {
         if (!active) return;
-        setIsPlaying(false);
+        dispatch({ type: "setPlaying", isPlaying: false });
         setError("Unable to play this sound. Please try another track.");
       });
     } else {
@@ -115,51 +199,33 @@ export function useAudioPlayer(): AudioPlayer {
   }, [current, isPlaying]);
 
   const play = useCallback((sound: Sound) => {
-    setQueue([sound]);
-    setIndex(0);
-    setIsPlaying(true);
+    dispatch({ type: "play", sound });
   }, []);
 
   const playAll = useCallback((sounds: Sound[]) => {
     if (sounds.length === 0) return;
-    setQueue(sounds);
-    setIndex(0);
-    setIsPlaying(true);
+    dispatch({ type: "playAll", sounds });
   }, []);
 
   const addToQueue = useCallback((sound: Sound) => {
-    setQueue((prev) =>
-      prev.some((s) => s.id === sound.id) ? prev : [...prev, sound],
-    );
+    dispatch({ type: "add", sound });
   }, []);
 
   const removeFromQueue = useCallback((id: string) => {
-    setQueue((prev) => {
-      const removedIndex = prev.findIndex((s) => s.id === id);
-      if (removedIndex === -1) return prev;
-      const next = prev.filter((s) => s.id !== id);
-      setIndex((i) => (removedIndex < i ? i - 1 : Math.min(i, next.length - 1)));
-      if (next.length === 0) setIsPlaying(false);
-      return next;
-    });
+    dispatch({ type: "remove", id });
   }, []);
 
   const clearQueue = useCallback(() => {
-    setQueue([]);
-    setIndex(0);
-    setIsPlaying(false);
+    dispatch({ type: "clear" });
   }, []);
 
   const togglePlay = useCallback(() => {
-    if (!current) return;
-    setIsPlaying((p) => !p);
-  }, [current]);
+    dispatch({ type: "togglePlay" });
+  }, []);
 
   const next = useCallback(() => {
-    if (index < queue.length - 1) setIndex(index + 1);
-    else if (isLooping && queue.length > 0) setIndex(0);
-    else setIsPlaying(false);
-  }, [index, queue.length, isLooping]);
+    dispatch({ type: "next" });
+  }, []);
 
   const previous = useCallback(() => {
     const audio = audioRef.current;
@@ -168,12 +234,8 @@ export function useAudioPlayer(): AudioPlayer {
       audio.currentTime = 0;
       return;
     }
-    setIndex((i) => {
-      if (i > 0) return i - 1;
-      if (isLooping && queue.length > 0) return queue.length - 1;
-      return i;
-    });
-  }, [queue.length, isLooping]);
+    dispatch({ type: "previous" });
+  }, []);
 
   const stop = useCallback(() => {
     const audio = audioRef.current;
@@ -182,10 +244,10 @@ export function useAudioPlayer(): AudioPlayer {
       audio.currentTime = 0;
     }
     setProgress(0);
-    setIsPlaying(false);
+    dispatch({ type: "setPlaying", isPlaying: false });
   }, []);
 
-  const toggleLoop = useCallback(() => setIsLooping((l) => !l), []);
+  const toggleLoop = useCallback(() => dispatch({ type: "toggleLoop" }), []);
 
   const seek = useCallback((seconds: number) => {
     const audio = audioRef.current;
@@ -196,8 +258,7 @@ export function useAudioPlayer(): AudioPlayer {
   }, []);
 
   const selectIndex = useCallback((target: number) => {
-    setIndex(target);
-    setIsPlaying(true);
+    dispatch({ type: "select", index: target });
   }, []);
 
   return useMemo(
