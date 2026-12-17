@@ -1,97 +1,83 @@
-# MC Sounds
+<div align="center">
 
-A fast, static web player to explore, search, and listen to every **Minecraft Java Edition** sound in your browser.
+# mc_sounds
 
-- Instant search by sound name, asset path, category, or version-matched Java event ID; scope by category or favorites
-- Floating player with a queue, play/pause, next/previous, loop, seek, minimize, and clear playback errors
-- Build a queue: add any sound, select an item, remove it, or play the visible results
-- Persistent favorites (stored in `localStorage`)
-- Copy the raw sound **asset path** for resource-pack workflows (not a `/playsound` event identifier)
-- For mapped assets, choose an actual Java event ID and copy `/playsound minecraft:<event> master @s`; sounds without verified event mappings do not offer a command
-- Open the audio file on Mojang's CDN in a new tab; browser download behavior depends on the CDN and browser
-- Light/dark theme and keyboard `/` shortcut for search
-- 100% static -- no backend, deployable anywhere
+**Every Minecraft sound. Search it, play it, copy the command.**
 
-## How it works (and why no audio is committed)
+A fast, static web player to explore, search and listen to every Minecraft Java Edition sound in your browser. Live at [mcsounds.djeel.org](https://mcsounds.djeel.org). No backend, no audio files in the repo.
 
-Minecraft's audio is copyrighted by Mojang and **must not be redistributed**, so this repository contains **no `.ogg` files**.
+![React 18](https://img.shields.io/badge/React-18-000000?style=flat-square&logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-7C3AED?style=flat-square)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3-7C3AED?style=flat-square)
+![License](https://img.shields.io/badge/License-GPL%20v3-7C3AED?style=flat-square)
 
-Instead, the app uses Mojang's official, content-addressed asset system:
+[Why mc_sounds](#why-mc_sounds) · [What it does](#what-it-does) · [Install](#install) · [How it works](#how-it-works) · [Configuration](#configuration) · [Known limits](#known-limits) · [License](#license)
 
-1. `scripts/update-sounds.mjs` reads the official [version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json), resolves the asset index, and writes `public/sounds.json` with asset names, SHA-1 hashes, and optional Java sound event IDs from the version-matched sound definitions.
-2. At runtime the app resolves each hash to a URL on `resources.download.minecraft.net` and streams it through an `<audio>` element.
+**English** · [Français](README.fr.md)
 
-The manifest is tied to a Minecraft Java version. Event IDs are kept separate from asset paths and are never inferred from filenames. Assets with more than one mapped event require the user to select which event to use in the command. No Minecraft audio is stored or served by this project; it is played directly from Mojang's servers.
+</div>
 
-## Quick start
+---
+
+## Why mc_sounds
+
+Finding one sound in Minecraft means digging through asset indexes by hand. MC Sounds puts the whole library behind instant search, with the exact `/playsound` command ready to copy, and streams audio straight from Mojang's servers so nothing copyrighted is redistributed.
+
+## What it does
+
+- **Instant search** by sound name, asset path, category or version-matched Java event ID. Scope by category or favorites, `/` focuses search.
+- **Floating player** with a queue: play/pause, next/previous, loop, seek, minimize, clear playback errors. Add any sound, play the visible results.
+- **Persistent favorites** in `localStorage`, light/dark theme.
+- **Copy the raw asset path** for resource-pack workflows (not a `/playsound` event identifier).
+- **Copy a real command**: for mapped assets, pick an actual Java event ID and copy `/playsound minecraft:<event> master @s`. No verified mapping, no command offered.
+- **Open on Mojang's CDN** in a new tab.
+- Virtualized grid (`react-window`), monospace type, black/white palette with green accent `#1BD96A`, sharp corners, no shadows.
+
+## Install
 
 ```bash
 npm install
 npm run dev        # http://localhost:8080
 ```
 
-The committed `public/sounds.json` is enough to run the app. To regenerate it for the latest (or a specific) Minecraft version:
+The committed `public/sounds.json` is enough to run the app. Regenerate it for the latest or a specific Minecraft version:
 
 ```bash
 npm run sounds:update            # latest release
 npm run sounds:update -- 1.21.4  # a specific version id
 ```
 
-## Scripts
-
 | Script | Description |
-| --- | --- |
-| `npm run dev` | Start the Vite dev server |
+|---|---|
+| `npm run dev` | Vite dev server |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Preview the production build |
-| `npm run lint` | Run ESLint |
-| `npm run typecheck` | Type-check the project |
-| `npm test` | Run unit tests (Vitest) |
-| `npm test:watch` | Run unit tests in watch mode |
+| `npm run lint` / `npm run typecheck` | ESLint / type-check |
+| `npm test` | Unit tests (Vitest) |
 | `npm run sounds:update` | Regenerate `public/sounds.json` from Mojang |
 
-## Tech stack
+## How it works
 
-React 18, TypeScript, Vite, Tailwind CSS, react-window (virtualized grid), Vitest
+Minecraft audio is copyrighted by Mojang and must not be redistributed, so this repo contains no `.ogg` files. Instead:
 
-## Project structure
-
-```text
-scripts/update-sounds.mjs    # Mojang asset index and version-matched event mapping
-public/sounds.json           # Committed manifest: asset name/hash and optional event IDs
-src/
-  app/config.ts              # Asset host + manifest URL
-  features/
-    sounds/                  # Manifest loading, asset resolving, filtering, types
-    player/                  # Headless audio player + PlayerBar UI
-    favorites/               # localStorage-backed favorites store
-    theme/                   # Light/dark theme hook
-  components/                # SoundCard, SoundGrid, Header, SearchBar, ThemeToggle, CategoryTabs
-  lib/                       # Utilities (cn, format)
-  pages/                     # Home, NotFound
-  test/                      # Test utilities
+```
+scripts/update-sounds.mjs > Mojang version manifest > asset index
+  > public/sounds.json (asset names, SHA-1 hashes, optional Java event IDs)
+browser > resources.download.minecraft.net (hash resolved to URL) > <audio> stream
 ```
 
-## Product direction
+Event IDs stay separate from asset paths and are never inferred from filenames. Assets with several mapped events ask you to pick which event the command uses. Structure: `src/features/` (sounds, player, favorites, theme), `src/components/`, `src/pages/`, config in `src/app/config.ts`.
 
-See [PRODUCT.md](PRODUCT.md) for the audience, versioned sound-event mapping and donation boundary. [DESIGN.md](DESIGN.md) records the current visual tokens.
+## Configuration
 
-## Design system
+Nothing to configure to run it. Product direction in `PRODUCT.md`, visual tokens in `DESIGN.md`, contributing in `CONTRIBUTING.md`. Production is served from the VPS over Nginx: GitHub Actions verifies code but does not deploy, VPS releases are deployed separately.
 
-The app uses a monospace typeface, high-contrast black/white palette with a green accent (`#1BD96A`), sharp corners, and no shadows. Component classes are defined in the CSS for consistent styling.
+## Known limits
 
-## Deployment
-
-Production is served at [mcsounds.djeel.org](https://mcsounds.djeel.org) from the VPS over Nginx. GitHub Actions verifies code but does not deploy production. VPS releases are deployed separately.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+- The manifest is tied to one Minecraft Java version at a time: regenerate `sounds.json` to move versions.
+- Browser download behaviour for CDN files depends on the CDN and the browser.
+- Unofficial fan-made tool, not affiliated with or endorsed by Mojang. Minecraft and all related sounds are copyright Mojang Studios / Microsoft.
 
 ## License
 
-Licensed under the [GNU GPL v3.0](LICENSE).
-
-## Disclaimer
-
-Minecraft and all related sounds are copyright Mojang Studios / Microsoft. This project is an unofficial, fan-made tool and is not affiliated with or endorsed by Mojang. Audio is streamed from Mojang's official servers and is not redistributed by this project.
+GNU GPL v3.0, see [`LICENSE`](LICENSE).
